@@ -9,7 +9,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -135,10 +134,4 @@ final class BigStackStorage {
         }
     }
 
-    void drain(Level level, BlockPos pos) {
-        List<Entry> entries = new ArrayList<>();
-        for (Entry entry : slots) if (entry != null) entries.add(entry);
-        Arrays.fill(slots, null);
-        entries.forEach(entry -> drop(level, pos, entry));
-    }
 }

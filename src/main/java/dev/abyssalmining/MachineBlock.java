@@ -2,10 +2,10 @@ package dev.abyssalmining;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -14,12 +14,16 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+
+import java.util.List;
 
 final class MachineBlock extends BaseEntityBlock {
     final boolean battlefield;
 
     MachineBlock(boolean battlefield) {
-        super(Properties.of().strength(4.5f, 8).requiresCorrectToolForDrops().lightLevel(s -> 3));
+        super(Properties.of().strength(4.5f, 8).lightLevel(s -> 3));
         this.battlefield = battlefield;
     }
 
@@ -47,11 +51,25 @@ final class MachineBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
-        if (!level.isClientSide && !state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof Machine machine) {
-            machine.dropInventory();
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        var drops = super.getDrops(state, params);
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof Machine machine && machine.hasCargo()) {
+            for (ItemStack stack : drops) if (stack.is(asItem())) {
+                machine.pack(stack, params.getLevel().registryAccess());
+                break;
+            }
         }
-        super.onRemove(state, level, pos, replacement, moving);
+        return drops;
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && level.getBlockEntity(pos) instanceof Machine machine && machine.hasCargo()) {
+            ItemStack stack = new ItemStack(this);
+            machine.pack(stack, level.registryAccess());
+            popResource(level, pos, stack);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
     }
 
     @Override

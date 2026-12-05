@@ -52,6 +52,113 @@ public final class AbyssalGameTests {
     private static final BlockPos CENTER = new BlockPos(11, 2, 11);
 
     @GameTest(template = "empty")
+    public static void fullMachinesKeepCargoWhenMoved(GameTestHelper test) {
+        var level = test.getLevel();
+        var player = new net.neoforged.neoforge.common.util.FakePlayer(level,
+            new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "MachineMover"));
+        player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        var pos = test.absolutePos(MACHINE);
+        var destination = pos.east(2);
+        level.setBlockAndUpdate(destination.below(), Blocks.STONE.defaultBlockState());
+        for (boolean battlefield : new boolean[]{false, true}) {
+            var machine = machine(test, battlefield);
+            for (int i = 0; i < 3; i++) machine.input.setStackInSlot(Machine.STACK + i, new ItemStack(Abyssal.STACK.get()));
+            machine.input.setStackInSlot(0, battlefield ? new ItemStack(Items.ZOMBIE_SPAWN_EGG) : new ItemStack(Abyssal.MINER.get()));
+            if (battlefield) {
+                var weapon = new ItemStack(Items.DIAMOND_SWORD);
+                weapon.setDamageValue(41);
+                machine.input.setStackInSlot(Machine.WEAPON, weapon);
+                machine.input.setStackInSlot(Machine.FUEL, new ItemStack(OccultismItems.OTHERWORLD_ESSENCE.get(), 17));
+            }
+            check(test, machine.output.insert(new BigStackStorage.Entry(new ItemStack(Items.IRON_INGOT),
+                262144L * BigStackStorage.SLOTS), 3) == 0, "Could not fill warehouse");
+            var expected = state(test, machine);
+            expected.putLong("xp", 7);
+            var lane = expected.getList("lanes", Tag.TAG_COMPOUND).getCompound(0);
+            lane.putLong("progress", 37);
+            lane.getList("pending", Tag.TAG_COMPOUND).add(BigStackStorage.encode(
+                new BigStackStorage.Entry(new ItemStack(Items.DIAMOND), 65537), level.registryAccess()));
+            machine.loadWithComponents(expected, level.registryAccess());
+            player.moveTo(pos.north(2).getCenter());
+            check(test, player.gameMode.destroyBlock(pos), "Survival harvest failed");
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(1));
+            check(test, drops.size() == 1, "Expected a single packed machine drop");
+            var packed = ItemStack.parseOptional(level.registryAccess(),
+                (CompoundTag)drops.getFirst().getItem().save(level.registryAccess()));
+            check(test, packed.is(machine.getBlockState().getBlock().asItem()) && packed.getCount() == 1
+                && !packed.get(DataComponents.BLOCK_ENTITY_DATA).copyTag().contains("meNode"), "Wrong packed machine");
+            drops.getFirst().discard();
+            player.setItemInHand(InteractionHand.MAIN_HAND, packed);
+            var hit = new net.minecraft.world.phys.BlockHitResult(destination.getBottomCenter(), Direction.UP, destination.below(), false);
+            var ctx = new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND, packed, hit);
+            check(test, ((net.minecraft.world.item.BlockItem)packed.getItem()).place(ctx).consumesAction(), "Placement failed");
+            check(test, packed.isEmpty() && level.getBlockEntity(destination) instanceof Machine, "Machine was not moved");
+            var actual = state(test, (Machine)level.getBlockEntity(destination));
+            for (String key : List.of("input", "output", "xp", "lanes", "next"))
+                check(test, expected.get(key).equals(actual.get(key)), "Packed machine lost " + key);
+            level.removeBlock(destination, false);
+        }
+        player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+        var creativeMachine = machine(test, true);
+        creativeMachine.input.setStackInSlot(Machine.WEAPON, new ItemStack(Items.IRON_SWORD));
+        check(test, player.gameMode.destroyBlock(pos), "Creative break failed");
+        var creativeDrops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(pos).inflate(1));
+        check(test, creativeDrops.size() == 1 && creativeDrops.getFirst().getItem().has(DataComponents.BLOCK_ENTITY_DATA),
+            "Creative break should drop exactly one packed machine");
+        creativeDrops.getFirst().discard();
+        machine(test, false);
+        check(test, player.gameMode.destroyBlock(pos) && level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+            new net.minecraft.world.phys.AABB(pos).inflate(1)).isEmpty(), "Creative break dropped an empty machine");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void overlappingRitualOfferings(GameTestHelper test) {
+        var recipe = ritual(test, "abyssal_mineshaft").value();
+        var ritual = recipe.getRitual();
+        var level = test.getLevel();
+        var center = test.absolutePos(CENTER);
+        BlockPos exact = CENTER.west(), flexible = CENTER.east();
+        for (var pos : List.of(exact, flexible)) test.setBlock(pos, OccultismBlocks.SACRIFICIAL_BOWL.get());
+        offer(test, exact, new ItemStack(Items.IRON_INGOT));
+        offer(test, flexible, new ItemStack(Items.GOLD_INGOT));
+        var remaining = new java.util.ArrayList<>(List.of(
+            net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT, Items.GOLD_INGOT),
+            net.minecraft.world.item.crafting.Ingredient.of(Items.IRON_INGOT)));
+        var consumed = new java.util.ArrayList<ItemStack>();
+        check(test, ritual.matchesAdditionalIngredients(remaining, ritual.getItemsOnSacrificialBowls(level, center)), "Matching failed");
+        int first = (int)Math.ceil(recipe.getDurationPerIngredient());
+        check(test, ritual.consumeAdditionalIngredients(level, center, remaining, 0, consumed) && consumed.isEmpty(), "Consumed too early");
+        check(test, ritual.consumeAdditionalIngredients(level, center, remaining, first, consumed)
+            && consumed.size() == 1 && consumed.getFirst().is(Items.GOLD_INGOT), "Flexible ingredient took the required iron");
+        check(test, ritual.consumeAdditionalIngredients(level, center, remaining, 2 * first, consumed)
+            && remaining.isEmpty() && consumed.size() == 2 && consumed.getLast().is(Items.IRON_INGOT), "Final offering failed");
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void legacyBreakFilter(GameTestHelper test) {
+        test.setBlock(CENTER.offset(Covenant.FOCUS), Abyssal.ANCHOR.get());
+        Covenant anchor = test.getBlockEntity(CENTER.offset(Covenant.FOCUS));
+        var running = state(test, anchor);
+        running.putString("state", "RUNNING");
+        var player = test.makeMockPlayer(GameType.SURVIVAL);
+        for (var block : List.of(Blocks.STONE, Abyssal.RUNE.get(), OccultismBlocks.SACRIFICIAL_BOWL.get(),
+                                 OccultismBlocks.ELDRITCH_CHALICE.get())) {
+            anchor.loadWithComponents(running, test.getLevel().registryAccess());
+            var pos = block == OccultismBlocks.ELDRITCH_CHALICE.get() ? CENTER
+                : CENTER.offset(block == OccultismBlocks.SACRIFICIAL_BOWL.get() ? Covenant.BOWLS.getFirst() : Covenant.RUNES.getFirst());
+            Covenant.breakPart(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(test.getLevel(),
+                test.absolutePos(pos), block.defaultBlockState(), player));
+            check(test, state(test, anchor).getString("state").equals(block == Blocks.STONE ? "RUNNING" : "INTERRUPTED"),
+                "Wrong legacy break handling for " + block);
+        }
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void loadLegacyMachine(GameTestHelper test) {
         var registries = test.getLevel().registryAccess();
         var original = machine(test, false);
@@ -358,6 +465,9 @@ public final class AbyssalGameTests {
         }
         CompoundTag entity = new CompoundTag();
         entity.putString("id", "minecraft:chicken");
+        ItemStack unrelated = new ItemStack(Items.DIRT);
+        unrelated.set(DataComponents.ENTITY_DATA, CustomData.of(entity));
+        check(test, !battlefield.valid(0, unrelated), "Unrelated item with entity data entered a creature slot");
         for (var item : List.of(OccultismItems.SOUL_GEM_ITEM, OccultismItems.FRAGILE_SOUL_GEM_ITEM, OccultismItems.TRINITY_GEM_ITEM)) {
             ItemStack gem = new ItemStack(item.get());
             check(test, !battlefield.valid(0, gem), "Accepted an empty gem");
@@ -435,6 +545,40 @@ public final class AbyssalGameTests {
         check(test, ritual.getItemsOnSacrificialBowls(test.getLevel(), chalice.getBlockPos()).size() == 9,
             "Breaking the structure must leave unused offerings in place");
         test.assertItemEntityNotPresent(Abyssal.MINER.get(), CENTER, 3);
+        test.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void covenantRequiresReusableFixtures(GameTestHelper test) {
+        putStructure(test, CENTER, OccultismBlocks.CELESTIAL_CHALICE.get(), false);
+        var entry = ritual(test, "stack_upgrade");
+        var pattern = entry.value().getPentacle();
+        var level = test.getLevel();
+        var center = test.absolutePos(CENTER);
+        var candle = CENTER.offset(1, 0, 3);
+        var skull = CENTER.east(8);
+        var crystal = CENTER.offset(7, 0, 7);
+        var lantern = CENTER.offset(2, 0, 5);
+        test.setBlock(candle, Blocks.CYAN_CANDLE.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.CandleBlock.CANDLES, 3)
+            .setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+        for (var head : List.of(CENTER.east(8), CENTER.west(8), CENTER.north(8), CENTER.south(8))) {
+            test.setBlock(head, Blocks.SKELETON_SKULL);
+            check(test, pattern.validate(level, center) == null, "Ordinary skeleton skull accepted at " + head);
+            test.setBlock(head, Blocks.WITHER_SKELETON_SKULL);
+        }
+        check(test, pattern.validate(level, center) != null, "Expected four wither skeleton skulls to match");
+        for (var pos : List.of(candle, skull, crystal, lantern)) {
+            var original = level.getBlockState(test.absolutePos(pos));
+            test.setBlock(pos, pos.equals(lantern) ? Blocks.LANTERN : Blocks.AIR);
+            check(test, pattern.validate(level, center) == null, "Missing or incorrect fixture accepted at " + pos);
+            test.setBlock(pos, original);
+        }
+        var chalice = startRitual(test, ritualPlayer(test), CENTER, entry);
+        int ticks = ((NativeCovenantRitual)entry.value().getRitual()).durationTicks(level);
+        for (int i = 0; i < ticks; i++) chalice.tick();
+        test.assertItemEntityCountIs(Abyssal.STACK.get(), CENTER, 3, 1);
+        check(test, pattern.validate(level, center) != null, "Ritual consumed a required fixture");
         test.succeed();
     }
 
@@ -591,6 +735,15 @@ public final class AbyssalGameTests {
         var source = new ItemStack(Items.SILVERFISH_SPAWN_EGG);
         var target = Battle.target(level, source);
         check(test, target != null, "Silverfish is unavailable");
+        // Use the single-roll boss rule so this test isolates the loot and equipment multipliers.
+        target = new Battle.Target(target.combat(), target.loot(), target.health(), false, true);
+        var random = net.minecraft.util.RandomSource.create(42);
+        boolean sawNormalBonus = false;
+        for (int i = 0; i < 2000; i++) {
+            check(test, Battle.lootRolls(true, 1, 1, random) == 1, "Boss received an extra roll");
+            sawNormalBonus |= Battle.lootRolls(false, 1, 1, random) == 2;
+        }
+        check(test, sawNormalBonus, "Non-boss luck bonus disappeared");
         var sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(level.holderOrThrow(net.minecraft.world.item.enchantment.Enchantments.LOOTING), 3);
         var original = Settings.LOOT_BLACKLIST.get();
@@ -638,11 +791,19 @@ public final class AbyssalGameTests {
         var pattern = com.klikli_dev.modonomicon.api.ModonomiconAPI.get().getMultiblock(Abyssal.id("abyssal_covenant"));
         for (var cell : pattern.simulate(test.getLevel(), BlockPos.ZERO,
             net.minecraft.world.level.block.Rotation.NONE, false, false).getSecond()) {
-            if (cell.getCharacter() != 'G') continue;
             var pos = center.offset(cell.getWorldPosition());
+            var block = switch (cell.getCharacter()) {
+                case 'G' -> ((pos.getX() + pos.getZ()) % 2 == 0
+                    ? OccultismBlocks.CHALK_GLYPH_VOID : OccultismBlocks.CHALK_GLYPH_RAINBOW).get();
+                case 'C' -> OccultismBlocks.LARGE_CANDLE_PURPLE.get();
+                case 'L' -> Blocks.SOUL_LANTERN;
+                case 'Q' -> OccultismBlocks.SPIRIT_ATTUNED_CRYSTAL.get();
+                case 'H' -> Blocks.WITHER_SKELETON_SKULL;
+                default -> null;
+            };
+            if (block == null) continue;
             test.setBlock(pos.below(), Blocks.STONE);
-            test.setBlock(pos, ((pos.getX() + pos.getZ()) % 2 == 0
-                ? OccultismBlocks.CHALK_GLYPH_VOID : OccultismBlocks.CHALK_GLYPH_RAINBOW).get());
+            test.setBlock(pos, block);
         }
     }
 

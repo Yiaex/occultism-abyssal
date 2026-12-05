@@ -196,15 +196,20 @@ final class Covenant extends RuneBlock.Mark {
     static void breakPart(BlockEvent.BreakEvent event) {
         if (!(event.getLevel() instanceof ServerLevel server)) return;
         BlockPos pos = event.getPos();
-        var offsets = new ArrayList<>(BOWLS);
-        offsets.addAll(RUNES);
-        offsets.add(BlockPos.ZERO);
+        var state = event.getState();
+        List<BlockPos> offsets;
+        if (state.is(Abyssal.RUNE.get())) offsets = RUNES;
+        else if (state.is(OccultismBlocks.SACRIFICIAL_BOWL.get())) offsets = BOWLS;
+        else if (chalice(state)) offsets = CENTER_OFFSET;
+        else return;
         for (BlockPos offset : offsets) {
             BlockPos focus = pos.subtract(offset).offset(FOCUS);
             if (server.hasChunkAt(focus) && server.getBlockEntity(focus) instanceof Covenant covenant)
                 covenant.interrupt();
         }
     }
+
+    private static final List<BlockPos> CENTER_OFFSET = List.of(BlockPos.ZERO);
 
     static void sacrifice(LivingDeathEvent event) {
         var victim = event.getEntity();

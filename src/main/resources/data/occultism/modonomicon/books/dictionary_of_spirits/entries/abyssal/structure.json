@@ -33,6 +33,11 @@
     },
     {
       "type": "modonomicon:text",
+      "title": "book.occultism_abyssal.abyss.fixtures_title",
+      "text": "book.occultism_abyssal.abyss.fixtures"
+    },
+    {
+      "type": "modonomicon:text",
       "anchor": "",
       "condition": {
         "type": "modonomicon:none"

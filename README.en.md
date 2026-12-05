@@ -2,7 +2,9 @@
 
 [简体中文](README.md)
 
-**Occultism: Abyss 1.3.0** is an Occultism add-on for Minecraft **1.21.1**, NeoForge **21.1.265 up to but excluding 21.2**, Java **21**, and Occultism **1.227.0**. Its mod ID is `occultism_abyssal`. The development environment uses NeoForge **21.1.265**.
+[1.3.1–1.3.3 changelog](CHANGELOG-1.3.3.en-US.md)
+
+**Occultism: Abyss 1.3.3** is an Occultism add-on for Minecraft **1.21.1**, NeoForge **21.1.265 up to but excluding 21.2**, Java **21**, and Occultism **1.227.0**. Its mod ID is `occultism_abyssal`. The development environment uses NeoForge **21.1.265**.
 
 ## Features
 
@@ -12,7 +14,7 @@
 
 ## Installation
 
-Put `occultism_abyssal-1.3.0.jar` in the `mods` directory on both the client and server. Install Occultism and its required dependencies in each instance. These are the versions used for development and testing.
+Put `occultism_abyssal-1.3.3.jar` in the `mods` directory on both the client and server. Install Occultism and its required dependencies in each instance. These are the versions used for development and testing.
 
 | Required mod | Version |
 | --- | --- |
@@ -30,29 +32,31 @@ When upgrading from 1.2.3 or earlier, remove the old JAR from the `mods` directo
 
 Go to **Abyss → Abyssal Covenant Pentacle** in the Dictionary of Spirits to preview or project the layout.
 
-Build the symmetrical 19×19 pentacle at a single height. Mark each `X` with a rune and put an Eldritch or Celestial Chalice at `C`. Sacrificial Bowls can go on open tiles (`.`).
+Build the 19×19 pentacle at glyph height. Use an Eldritch or Celestial Chalice at `C`, draw glyphs at `X`, and place offering bowls on any open tiles marked `.`.
 
 ```text
 .........X.........
-.....X..X.X..X.....
-....X..XXXXX..X....
+.....X..XSX..X.....
+..Q.X..XXXXX..X.Q..
 ...X..X..X..X..X...
-..X.XX...X...XX.X..
+..X.XX.L.X.L.XX.X..
 .X..XX...X...XX..X.
-...X..X..X..X..X...
-..X....X.X.X....X..
-.XX.....XXX.....XX.
-X.XXXXXXXCXXXXXXX.X
-.XX.....XXX.....XX.
-..X....X.X.X....X..
-...X..X..X..X..X...
+...X..X.WXW.X..X...
+..X.L..X.X.X..L.X..
+.XX...W.XXX.W...XX.
+XSXXXXXXXCXXXXXXXSX
+.XX...W.XXX.W...XX.
+..X.L..X.X.X..L.X..
+...X..X.WXW.X..X...
 .X..XX...X...XX..X.
-..X.XX...X...XX.X..
+..X.XX.L.X.L.XX.X..
 ...X..X..X..X..X...
-....X..XXXXX..X....
-.....X..X.X..X.....
+..Q.X..XXXXX..X.Q..
+.....X..XSX..X.....
 .........X.........
 ```
+
+Place candles at `W` (8), soul lanterns at `L` (8), floor-mounted wither skeleton skulls at `S` (4), and Spirit Attuned Crystals at `Q` (4). Any candle color works, lit or unlit, including Occultism’s large candles. The fixtures are reusable. Existing chalices and glyphs can stay in place. Finish any active Abyss rituals before updating.
 
 - Draw the runes with void chalk, rainbow chalk, or a mix of both. After upgrading an older installation, use the new projection to adjust the layout.
 - Keep the bowls at rune height and within nine blocks of the center on both the X and Z axes. The Abyssal Ancient Miner ritual needs ten bowls, with one offering in each.
@@ -85,6 +89,7 @@ Data packs can override `data/occultism_abyssal/recipe/<id>.json`. The recipe ty
 - Stack levels multiply each item’s native stack size by 1, 16, 256, or 4,096. A standard 64-item stack therefore has capacities of 64, 1,024, 16,384, or 262,144 per slot. Output slots permit extraction only. Right-click to take half a stack, Shift-click to transfer a stack, or use a number key to move items into an empty or compatible hotbar slot. The output slot shows the actual count, and its tooltip also shows the slot limit. Items above the limit remain extractable after a card is removed.
 - Parallel levels add 0, 1, 3, or 7 independent operations. The Abyssal Ancient Miner starts with nine. The battlefield’s Looting Upgrade Cards apply a ×1 to ×4 multiplier after the loot calculation for vanilla enchantments.
 - A redstone signal pauses a machine. The server can disable redstone control for the mineshaft. Machines pause while their chunks are unloaded and resume when loaded, with no catch-up processing.
+- Breaking either machine packs its inventory, upgrades, work in progress, and pending output into the dropped block. Place it again to resume work. Reconnect machines with an ME upgrade to the network at their new location.
 
 ## Connecting to an ME network
 
@@ -104,6 +109,6 @@ Install **JDK 21** and run the included **Gradle 9.2.1 Wrapper** from the reposi
 
 On Linux or macOS, use `./gradlew` for the same tasks. Add `-PwithAe2` or `-PwithJade` to load those optional mods in the development client.
 
-Build outputs are in `build/libs`. Install `occultism_abyssal-1.3.0.jar` in Minecraft. Use the `-sources.jar` to browse the source. Production code and resources are in `src/main`. GameTests and their test-only loot table are in `src/gameTest`.
+Build outputs are in `build/libs`. Install `occultism_abyssal-1.3.3.jar` in Minecraft. Use the `-sources.jar` to browse the source. Production code and resources are in `src/main`. GameTests and their test-only loot table are in `src/gameTest`.
 
 [English 1.3.0 changelog](CHANGELOG-1.3.0.en-US.md) · [Development notes, test matrix, and compatibility details (Chinese)](DEVELOPMENT.md)

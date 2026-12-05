@@ -9,12 +9,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -344,17 +344,18 @@ final class Machine extends BlockEntity implements MenuProvider {
         @Override public boolean isItemValid(int slot, ItemStack stack) { return slot < inputs() && valid(slot, stack); }
     }
 
-    void dropInventory() {
-        for (int i = 0; i < input.getSlots(); i++) {
-            ItemStack stack = input.getStackInSlot(i);
-            input.setStackInSlot(i, ItemStack.EMPTY);
-            if (!stack.isEmpty()) Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), stack);
-        }
-        output.drain(level, worldPosition);
-        for (Lane lane : lanes) {
-            for (var entry : lane.pending) BigStackStorage.drop(level, worldPosition, entry);
-            lane.pending.clear();
-        }
+    boolean hasCargo() {
+        if (xp != 0) return true;
+        for (int i = 0; i < input.getSlots(); i++) if (!input.getStackInSlot(i).isEmpty()) return true;
+        for (int i = 0; i < BigStackStorage.SLOTS; i++) if (output.entry(i) != null) return true;
+        for (Lane lane : lanes) if (!lane.pending.isEmpty()) return true;
+        return false;
+    }
+
+    void pack(ItemStack stack, HolderLookup.Provider registries) {
+        CompoundTag cargo = new CompoundTag();
+        saveWork(cargo, registries);
+        BlockItem.setBlockEntityData(stack, getType(), cargo);
     }
 
     @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
@@ -365,8 +366,12 @@ final class Machine extends BlockEntity implements MenuProvider {
 
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("input", input.serializeNBT(registries));
         tag.put("meNode", export == null ? exportData : export.save());
+        saveWork(tag, registries);
+    }
+
+    private void saveWork(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put("input", input.serializeNBT(registries));
         tag.put("output", output.save(registries));
         tag.putInt("next", roundRobin);
         tag.putLong("xp", xp);

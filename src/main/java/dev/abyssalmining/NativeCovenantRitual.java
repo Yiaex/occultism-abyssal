@@ -35,11 +35,34 @@ public final class NativeCovenantRitual extends CraftRitual {
     }
 
     @Override public boolean matchesAdditionalIngredients(List<Ingredient> ingredients, List<ItemStack> items) {
-        if (items.size() < ingredients.size()) return false;
+        return matchBowls(ingredients, items) != null;
+    }
+
+    private static int[] matchBowls(List<Ingredient> ingredients, List<ItemStack> items) {
+        if (items.size() < ingredients.size()) return null;
         int[] assignment = new int[items.size()];
         java.util.Arrays.fill(assignment, -1);
         for (int i = 0; i < ingredients.size(); i++) {
-            if (!assign(i, ingredients, items, assignment, new boolean[items.size()])) return false;
+            if (!assign(i, ingredients, items, assignment, new boolean[items.size()])) return null;
+        }
+        int[] bowls = new int[ingredients.size()];
+        for (int i = 0; i < assignment.length; i++) if (assignment[i] >= 0) bowls[assignment[i]] = i;
+        return bowls;
+    }
+
+    @Override public boolean consumeAdditionalIngredients(Level level, BlockPos center, List<Ingredient> remaining,
+                                                          int currentTime, List<ItemStack> consumed) {
+        int due = (int) Math.floor(currentTime / recipe.getDurationPerIngredient()) - consumed.size();
+        if (remaining.isEmpty() || due <= 0) return true;
+        var bowls = getSacrificialBowls(level, center);
+        var items = bowls.stream().map(bowl -> bowl.itemStackHandler.extractItem(0, 1, true)).toList();
+        int[] slots = matchBowls(remaining, items);
+        if (slots == null) return false;
+        var iterator = remaining.iterator();
+        for (int i = 0; i < due && iterator.hasNext(); i++) {
+            if (!consumeAdditionalIngredient(level, center, List.of(bowls.get(slots[i])), iterator.next(), consumed))
+                return false;
+            iterator.remove();
         }
         return true;
     }

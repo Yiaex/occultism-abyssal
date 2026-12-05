@@ -51,7 +51,9 @@ final class Battle {
     }
 
     static EntityType<?> type(ItemStack source) {
-        if (source.isEmpty()) return null;
+        if (source.isEmpty() || !(source.getItem() instanceof SpawnEggItem)
+            && !source.is(OccultismItems.FRAGILE_SOUL_GEM_ITEM) && !source.is(OccultismItems.SOUL_GEM_ITEM)
+            && !source.is(OccultismItems.TRINITY_GEM_ITEM)) return null;
         var data = source.getOrDefault(DataComponents.ENTITY_DATA, CustomData.EMPTY);
         EntityType<?> type = source.getItem() instanceof SpawnEggItem egg ? egg.getType(source)
             : EntityUtil.entityTypeFromNbt(data.copyTag());
@@ -60,8 +62,6 @@ final class Battle {
             return type.is(OccultismTags.Entities.FRAGILE_SOUL_GEM_DENY_LIST) ? null : type;
         if (source.is(OccultismItems.SOUL_GEM_ITEM))
             return type.is(OccultismTags.Entities.SOUL_GEM_DENY_LIST) ? null : type;
-        if (source.is(OccultismItems.TRINITY_GEM_ITEM))
-            return type.is(OccultismTags.Entities.TRINITY_GEM_DENY_LIST) ? null : type;
         return type.is(OccultismTags.Entities.TRINITY_GEM_DENY_LIST) ? null : type;
     }
 
@@ -149,6 +149,12 @@ final class Battle {
         return true;
     }
 
+    static int lootRolls(boolean boss, int baseRolls, int luck, net.minecraft.util.RandomSource random) {
+        if (boss) return 1;
+        int bonus = luck * luck;
+        return baseRolls + bonus / 100 + (random.nextInt(100) < bonus % 100 ? 1 : 0);
+    }
+
     static int kill(ServerLevel level, BlockPos pos, Target target, ItemStack source, ItemStack fuel,
                     ItemStack weapon, int fuelCost, int multiplier, List<BigStackStorage.Entry> batch) {
         fuel.shrink(fuelCost);
@@ -158,8 +164,7 @@ final class Battle {
         if (target.boss) rolls = 1;
         if (target.possessed) rolls = Math.max(1, rolls / 3);
         int luck = Math.clamp(rolls, 1, 16); // Occultism 1.227.0 derives effective luck from the roll count.
-        rolls += luck * luck / 100;
-        if (level.random.nextInt(100) < luck * luck % 100) rolls++;
+        rolls = lootRolls(target.boss, rolls, luck, level.random);
         if (level.random.nextFloat() < source.getOrDefault(OccultismDataComponents.CONSUME_CHANCE, 0F) / luck)
             source.shrink(1);
 
