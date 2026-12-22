@@ -2,9 +2,9 @@
 
 [简体中文](README.md)
 
-[1.3.1–1.3.3 changelog](CHANGELOG-1.3.3.en-US.md)
+[1.4.0 changelog](CHANGELOG-1.4.0.en-US.md)
 
-**Occultism: Abyss 1.3.3** is an Occultism add-on for Minecraft **1.21.1**, NeoForge **21.1.265 up to but excluding 21.2**, Java **21**, and Occultism **1.227.0**. Its mod ID is `occultism_abyssal`. The development environment uses NeoForge **21.1.265**.
+**Occultism: Abyss 1.4.0** is an Occultism add-on for Minecraft **1.21.1**, NeoForge **21.1.265 up to but excluding 21.2**, Java **21**, and Occultism **1.227.0**. Its mod ID is `occultism_abyssal`. The development environment uses NeoForge **21.1.265**.
 
 ## Features
 
@@ -14,7 +14,7 @@
 
 ## Installation
 
-Put `occultism_abyssal-1.3.3.jar` in the `mods` directory on both the client and server. Install Occultism and its required dependencies in each instance. These are the versions used for development and testing.
+Put `occultism_abyssal-1.4.0.jar` in the `mods` directory on both the client and server. Install Occultism and its required dependencies in each instance. These are the versions used for development and testing.
 
 | Required mod | Version |
 | --- | --- |
@@ -86,7 +86,7 @@ Data packs can override `data/occultism_abyssal/recipe/<id>.json`. The recipe ty
 - The mineshaft runs up to nine miners on independent timers. The battlefield accepts up to nine mob sources and shares a weapon and a fuel slot. Soul Gems are checked against Occultism’s blacklist tags. Spawn eggs act as mob templates, and kills still consume fuel and weapon durability. Higher effective attack damage and main-hand attack speed shorten the interval between hits, down to one tick. The on-hit calculation uses an unenchanted diamond sword as the baseline and includes enchantments that apply to the target.
 - Craft the Weapon Maintenance Card with a Looting Upgrade Card, a Bottle o’ Enchanting, and an Occultism Soul Gem in any arrangement. Place the card in the battlefield’s **Mend** slot. Kill XP first repairs a weapon with Mending, up to two durability per point. Every ten surplus XP becomes one Bottle o’ Enchanting.
 - Insert miners, mob sources, or eligible battlefield weapons and fuel from the top. The bottom permits output extraction only. Sides allow input and output by default and can be disabled in the server config. Install upgrades by hand.
-- Stack levels multiply each item’s native stack size by 1, 16, 256, or 4,096. A standard 64-item stack therefore has capacities of 64, 1,024, 16,384, or 262,144 per slot. Output slots permit extraction only. Right-click to take half a stack, Shift-click to transfer a stack, or use a number key to move items into an empty or compatible hotbar slot. The output slot shows the actual count, and its tooltip also shows the slot limit. Items above the limit remain extractable after a card is removed.
+- Each Stack Upgrade Card multiplies slot capacity by 64. For items that stack to 64, zero to three cards give **64, 4,096, 262,144, or 16,777,216** items per slot. Output slots permit extraction only. Right-click to take half a stack, Shift-click to transfer a stack, or use a number key to move items into an empty or compatible hotbar slot. Output slots abbreviate counts of 10,000 or more with K or M. Hover for the exact count and slot limit. Items above the limit remain extractable after a card is removed.
 - Parallel levels add 0, 1, 3, or 7 independent operations. The Abyssal Ancient Miner starts with nine. The battlefield’s Looting Upgrade Cards apply a ×1 to ×4 multiplier after the loot calculation for vanilla enchantments.
 - A redstone signal pauses a machine. The server can disable redstone control for the mineshaft. Machines pause while their chunks are unloaded and resume when loaded, with no catch-up processing.
 - Breaking either machine packs its inventory, upgrades, work in progress, and pending output into the dropped block. Place it again to resume work. Reconnect machines with an ME upgrade to the network at their new location.
@@ -109,6 +109,6 @@ Install **JDK 21** and run the included **Gradle 9.2.1 Wrapper** from the reposi
 
 On Linux or macOS, use `./gradlew` for the same tasks. Add `-PwithAe2` or `-PwithJade` to load those optional mods in the development client.
 
-Build outputs are in `build/libs`. Install `occultism_abyssal-1.3.3.jar` in Minecraft. Use the `-sources.jar` to browse the source. Production code and resources are in `src/main`. GameTests and their test-only loot table are in `src/gameTest`.
+Build outputs are in `build/libs`. Install `occultism_abyssal-1.4.0.jar` in Minecraft. Use the `-sources.jar` to browse the source. Production code and resources are in `src/main`. GameTests and their test-only loot table are in `src/gameTest`.
 
 [English 1.3.0 changelog](CHANGELOG-1.3.0.en-US.md) · [Development notes, test matrix, and compatibility details (Chinese)](DEVELOPMENT.md)

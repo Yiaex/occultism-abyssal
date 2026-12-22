@@ -71,7 +71,7 @@ public final class AbyssalGameTests {
                 machine.input.setStackInSlot(Machine.FUEL, new ItemStack(OccultismItems.OTHERWORLD_ESSENCE.get(), 17));
             }
             check(test, machine.output.insert(new BigStackStorage.Entry(new ItemStack(Items.IRON_INGOT),
-                262144L * BigStackStorage.SLOTS), 3) == 0, "Could not fill warehouse");
+                16_777_216L * BigStackStorage.SLOTS), 3) == 0, "Could not fill warehouse");
             var expected = state(test, machine);
             expected.putLong("xp", 7);
             var lane = expected.getList("lanes", Tag.TAG_COMPOUND).getCompound(0);
@@ -88,6 +88,7 @@ public final class AbyssalGameTests {
                 (CompoundTag)drops.getFirst().getItem().save(level.registryAccess()));
             check(test, packed.is(machine.getBlockState().getBlock().asItem()) && packed.getCount() == 1
                 && !packed.get(DataComponents.BLOCK_ENTITY_DATA).copyTag().contains("meNode"), "Wrong packed machine");
+            check(test, tooltipKeys(packed).contains("tooltip.occultism_abyssal.packed"), "Missing packed tooltip");
             drops.getFirst().discard();
             player.setItemInHand(InteractionHand.MAIN_HAND, packed);
             var hit = new net.minecraft.world.phys.BlockHitResult(destination.getBottomCenter(), Direction.UP, destination.below(), false);
@@ -196,10 +197,36 @@ public final class AbyssalGameTests {
         test.succeed();
     }
 
+    private static List<String> tooltipKeys(ItemStack stack) {
+        var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+        stack.getItem().appendHoverText(stack, net.minecraft.world.item.Item.TooltipContext.EMPTY, lines,
+            net.minecraft.world.item.TooltipFlag.NORMAL);
+        return lines.stream().map(line -> line.getContents() instanceof
+            net.minecraft.network.chat.contents.TranslatableContents key ? key.getKey() : "").toList();
+    }
+
+    @GameTest(template = "empty")
+    public static void storageLabelsAndTooltips(GameTestHelper test) {
+        check(test, BigStackStorage.compact(4096).equals("4096")
+            && BigStackStorage.compact(262144).equals("262K")
+            && BigStackStorage.compact(16_777_216).equals("16.7M")
+            && BigStackStorage.standardCapacityLabel(3).equals("16,777,216"), "Wrong quantity labels");
+        for (var item : List.of(Abyssal.MINE_ITEM.get(), Abyssal.ARENA_ITEM.get(), Abyssal.MINER.get(),
+                Abyssal.STACK.get(), Abyssal.PARALLEL.get(), Abyssal.LOOT.get(), Abyssal.ME.get(), Abyssal.MAINTENANCE.get())) {
+            var keys = tooltipKeys(new ItemStack(item));
+            check(test, keys.contains(item.getDescriptionId() + ".lore")
+                && keys.contains(item.getDescriptionId() + ".tooltip.detail")
+                && !keys.contains("tooltip.occultism_abyssal.packed")
+                && keys.contains("tooltip.occultism_abyssal.stack_capacity") == (item == Abyssal.STACK.get()),
+                "Incorrect tooltip for " + item.getDescriptionId());
+        }
+        test.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void warehouseAndMenu(GameTestHelper test) {
         Machine machine = machine(test, false);
-        for (int count : new int[]{32768, 65535, 65536, 262143, 262144}) {
+        for (int count : new int[]{32768, 65535, 65536, 262143, 262144, 16_777_215, 16_777_216, 33_554_432}) {
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             var codec = net.minecraft.network.protocol.game.ClientboundContainerSetDataPacket.STREAM_CODEC;
             try {
@@ -213,20 +240,20 @@ public final class AbyssalGameTests {
             }
         }
         for (int upgrades = 0; upgrades < 4; upgrades++) {
-            int expected = new int[]{64, 1024, 16384, 262144}[upgrades];
+            int expected = new int[]{64, 4096, 262144, 16_777_216}[upgrades];
             check(test, BigStackStorage.capacity(64, upgrades) == expected
                 && BigStackStorage.capacity(1, upgrades) == expected / 64, "Wrong per-tier capacity");
         }
-        var entry = new BigStackStorage.Entry(new ItemStack(Items.IRON_INGOT), 262144);
-        check(test, machine.output.insert(entry, 3) == 0 && machine.output.count(0) == 262144, "262144 capacity");
+        var entry = new BigStackStorage.Entry(new ItemStack(Items.IRON_INGOT), 16_777_216);
+        check(test, machine.output.insert(entry, 3) == 0 && machine.output.count(0) == 16_777_216, "16_777_216 capacity");
         check(test, machine.output.insert(new BigStackStorage.Entry(entry.item(), 1), 0) == 0
-            && machine.output.count(0) == 262144 && machine.output.count(1) == 1, "Overflow slot accepted more after downgrade");
+            && machine.output.count(0) == 16_777_216 && machine.output.count(1) == 1, "Overflow slot accepted more after downgrade");
 
         var prototype = new ItemStack(Items.DIAMOND_SWORD);
         prototype.setDamageValue(33);
         check(test, machine.output.insert(new BigStackStorage.Entry(prototype, 64), 3) == 0, "Nonstackable expansion failed");
         reload(test, machine);
-        check(test, machine.output.count(0) == 262144 && machine.output.count(2) == 64, "Storage NBT counts changed");
+        check(test, machine.output.count(0) == 16_777_216 && machine.output.count(2) == 64, "Storage NBT counts changed");
         check(test, machine.output.extract(2, 64, true).getCount() == 1
             && machine.output.read(2).getDamageValue() == 33, "Storage lost item components or exposed illegal stack");
 
@@ -236,23 +263,23 @@ public final class AbyssalGameTests {
         second.moveTo(machine.getBlockPos().getCenter());
         var menu = new MachineMenu(1, player.getInventory(), machine);
         var other = new MachineMenu(2, second.getInventory(), machine);
-        check(test, menu.outputCount(0) == 262144 && menu.getSlot(0).getItem().getCount() == 64,
+        check(test, menu.outputCount(0) == 16_777_216 && menu.getSlot(0).getItem().getCount() == 64,
             "Menu must sync the true count separately from the legal ItemStack");
         if (net.neoforged.fml.ModList.get().isLoaded("jade")) {
             var view = AbyssalJade.groups(machine, false).getFirst();
             var clientView = AbyssalJade.clientGroups(List.of(view)).getFirst().views.getFirst();
-            check(test, "262144".equals(clientView.amountText), "Jade overlay should render the exact quantity");
-            check(test, view.views.getFirst().getCount() == 1 && view.getExtraData().getLongArray("counts")[0] == 262144L,
+            check(test, "16777216".equals(clientView.amountText), "Jade overlay should render the exact quantity");
+            check(test, view.views.getFirst().getCount() == 1 && view.getExtraData().getLongArray("counts")[0] == 16_777_216L,
                 "Jade must receive a legal icon stack and the exact count separately");
         }
         menu.clicked(0, 0, ClickType.PICKUP, player);
         other.clicked(0, 3, ClickType.SWAP, second);
         menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
         check(test, menu.getCarried().getCount() == 64 && second.getInventory().getItem(3).getCount() == 64
-            && machine.output.count(0) == 262144 - 192, "Menu extraction accounting with two viewers");
+            && machine.output.count(0) == 16_777_216 - 192, "Menu extraction accounting with two viewers");
         var automation = test.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, machine.getBlockPos(), Direction.DOWN);
         check(test, automation != null && automation.extractItem(0, 1000, false).getCount() == 64
-            && machine.output.count(0) == 262144 - 256, "Capability exceeded the legal transfer size");
+            && machine.output.count(0) == 16_777_216 - 256, "Capability exceeded the legal transfer size");
         test.succeed();
     }
 

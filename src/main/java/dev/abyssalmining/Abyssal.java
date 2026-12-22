@@ -70,7 +70,7 @@ public final class Abyssal {
         @Override
         public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flags) {
             super.appendHoverText(stack, context, lines, flags);
-            addTooltip(lines, getDescriptionId() + ".tooltip.detail");
+            addTooltip(lines, getDescriptionId());
         }
     });
 
@@ -111,7 +111,13 @@ public final class Abyssal {
         return ITEMS.register(path, () -> new Item(new Item.Properties()) {
             @Override
             public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flags) {
-                addTooltip(lines, getDescriptionId() + ".tooltip");
+                addTooltip(lines, getDescriptionId());
+                if (stack.is(STACK.get())) {
+                    lines.add(Component.translatable("tooltip.occultism_abyssal.stack_capacity",
+                        BigStackStorage.standardCapacityLabel(1),
+                        BigStackStorage.standardCapacityLabel(2),
+                        BigStackStorage.standardCapacityLabel(3)).withColor(0x80ded9));
+                }
             }
         });
     }
@@ -120,14 +126,16 @@ public final class Abyssal {
         return ITEMS.register(path, () -> new BlockItem(block.get(), new Item.Properties()) {
             @Override
             public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flags) {
-                addTooltip(lines, getDescriptionId() + ".tooltip");
-                addTooltip(lines, getDescriptionId() + ".tooltip.detail");
+                addTooltip(lines, getDescriptionId());
+                if (stack.has(DataComponents.BLOCK_ENTITY_DATA))
+                    lines.add(Component.translatable("tooltip.occultism_abyssal.packed").withStyle(ChatFormatting.GOLD));
             }
         });
     }
 
     private static void addTooltip(List<Component> lines, String key) {
-        lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable(key + ".lore").withColor(0xc39be9).withStyle(ChatFormatting.ITALIC));
+        lines.add(Component.translatable(key + ".tooltip.detail").withColor(0x80ded9));
     }
 
     private void capabilities(RegisterCapabilitiesEvent event) {

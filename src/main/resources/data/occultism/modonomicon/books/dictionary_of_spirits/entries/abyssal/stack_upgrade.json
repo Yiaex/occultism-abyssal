@@ -30,6 +30,11 @@
       "text": "book.occultism_abyssal.abyss.activation",
       "title": "book.occultism_abyssal.abyss.activation_title",
       "use_markdown_in_title": false
+    },
+    {
+      "type": "modonomicon:text",
+      "title": "book.occultism_abyssal.abyss.stack_upgrade",
+      "text": "book.occultism_abyssal.abyss.stack_capacity"
     }
   ],
   "parents": [

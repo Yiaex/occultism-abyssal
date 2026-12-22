@@ -7,6 +7,12 @@
 - `DimensionalBattlefieldBlockEntity`、`DimensionalBattlefieldContainer`、`SoulGemItem` 确定了实体数据、武器属性、灵魂燃料组件、Boss 单抽、附身实体映射、失败/消耗概率和战利品上下文。用服务端临时实体、FakePlayer、Occultism 战场专用 Loot Table、Minecraft 实体 Loot Table 和 NeoForge `LivingDropsEvent` 执行。相同生物在不同来源槽各自计时。[上游战场源码](https://github.com/klikli-dev/occultism/blob/1ff75fa91769ad7fa3b66ec0400dd008414b2bfb/src/main/java/com/klikli_dev/occultism/common/blockentity/DimensionalBattlefieldBlockEntity.java)
 - `ChalkItem` 默认放置的是对应原版颜色的 Glyph。`GoldenSacrificialBowlBlockEntity` 内有对两种圣杯的专用完成路径，也有玩家击杀献祭逻辑。附属使用独立注册的核心、配方和服务端状态，从实体死亡接收玩家击杀，专属法阵的符文必须带有授权粉笔绘制标记。[上游圣杯源码](https://github.com/klikli-dev/occultism/blob/1ff75fa91769ad7fa3b66ec0400dd008414b2bfb/src/main/java/com/klikli_dev/occultism/common/blockentity/GoldenSacrificialBowlBlockEntity.java)
 
+## 1.4.0
+
+每张堆叠升级卡将容量扩大 64 倍。原生上限为 64 时，三张卡可将单槽上限提升到 16,777,216 件。服务端仍按实际数量保存，客户端只对仓格上的数字做缩写，悬停时显示精确数量。
+
+在带 AE2 19.2.19 和 Jade 15.10.6 的环境及不加载这两个模组的环境分别运行了 21 项 GameTest，均通过。覆盖两台机器各 54 格满仓拆放、旧版库存读取、拆卡、网络数量拆分与还原、八种物品的提示键及封存标记。带 Jade 的测试核对了 16,777,216 件的显示数据。尚未在整合包客户端检查实际排版。
+
 ## 1.2.3
 
 重绘两台设备的顶面、侧面与五件物品图标，采用 32×32 游戏贴图。统一中英文物品提示，清理冗余注释。

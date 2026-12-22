@@ -54,8 +54,9 @@ public final class ClientScreens {
             if (hoveredSlot != null && hoveredSlot.index < BigStackStorage.SLOTS && hoveredSlot.hasItem()) {
                 ItemStack item = hoveredSlot.getItem();
                 var tooltip = new java.util.ArrayList<>(getTooltipFromContainerItem(item));
-                tooltip.add(label("quantity", menu.outputCount(hoveredSlot.index),
-                    BigStackStorage.capacity(item, menu.data(MachineMenu.UPGRADES))));
+                tooltip.add(label("quantity", BigStackStorage.exact(menu.outputCount(hoveredSlot.index)),
+                    BigStackStorage.exact(BigStackStorage.capacity(item, menu.data(MachineMenu.UPGRADES))))
+                    .copy().withColor(0x80ded9));
                 graphics.renderTooltip(font, tooltip, item.getTooltipImage(), mouseX, mouseY);
             } else {
                 renderTooltip(graphics, mouseX, mouseY);
@@ -114,7 +115,7 @@ public final class ClientScreens {
             int occupied = 0;
             for (int i = 0; i < BigStackStorage.SLOTS; i++) if (menu.outputCount(i) > 0) occupied++;
             graphics.drawString(font, label("output_short", occupied), 8, 19, text, false);
-            var capacity = Component.literal(Integer.toString(BigStackStorage.capacity(64, menu.data(MachineMenu.UPGRADES))));
+            var capacity = BigStackStorage.standardCapacityLabel(menu.data(MachineMenu.UPGRADES));
             graphics.drawString(font, capacity, 168 - font.width(capacity), 19, 0xff91c8d3, false);
             graphics.drawString(font, label("stack"), right, 110, text, false);
             graphics.drawString(font, label("parallel_title"), right, 138, text, false);
@@ -138,7 +139,7 @@ public final class ClientScreens {
             super.renderSlotContents(graphics, item, slot, "");
             int count = menu.outputCount(slot.index);
             if (count <= 1) return;
-            String value = Integer.toString(count);
+            String value = BigStackStorage.compact(count);
             int width = font.width(value);
             float scale = Math.min(1, 15f / width);
             graphics.pose().pushPose();

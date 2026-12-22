@@ -14,7 +14,16 @@ import java.util.List;
 
 final class BigStackStorage {
     static final int SLOTS = 54;
-    private static final int[] STACK_MULTIPLIERS = {1, 16, 256, 4096};
+    static final int CARD_FACTOR = 64;
+    private static final int[] STACK_MULTIPLIERS = {1, CARD_FACTOR, CARD_FACTOR * CARD_FACTOR,
+        CARD_FACTOR * CARD_FACTOR * CARD_FACTOR};
+    private static final String[] STANDARD_CAPACITIES = Arrays.stream(STACK_MULTIPLIERS)
+        .mapToObj(multiplier -> exact(64 * multiplier)).toArray(String[]::new);
+
+    static String standardCapacityLabel(int upgrades) {
+        return STANDARD_CAPACITIES[upgrades];
+    }
+
     record Entry(ItemStack item, long count) {}
 
     private final Entry[] slots = new Entry[SLOTS];
@@ -24,7 +33,20 @@ final class BigStackStorage {
     }
 
     static int capacity(int nativeLimit, int upgrades) {
-        return nativeLimit * STACK_MULTIPLIERS[upgrades];
+        return (int) Math.min(Integer.MAX_VALUE, (long) nativeLimit * STACK_MULTIPLIERS[upgrades]);
+    }
+
+    static String exact(int count) {
+        return String.format(java.util.Locale.ROOT, "%,d", count);
+    }
+
+    static String compact(int count) {
+        if (count < 10_000) return Integer.toString(count);
+        int unit = count >= 1_000_000 ? 1_000_000 : 1_000;
+        String suffix = unit == 1_000 ? "K" : "M";
+        int tenths = count / (unit / 10);
+        return tenths < 1000 && tenths % 10 != 0
+            ? (tenths / 10) + "." + (tenths % 10) + suffix : count / unit + suffix;
     }
 
     Entry entry(int slot) { return slots[slot]; }
